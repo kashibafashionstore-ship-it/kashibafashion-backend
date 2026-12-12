@@ -7,4 +7,4 @@ import Seller from './models/Seller.js'
 await connectDB(env.mongoUri)
 await Promise.all([Receipt.init(), Seller.init()]) // make sure indexes exist
 const app = createApp()
-app.listen(env.port, () => console.log(`POS API running on http://192.168.29.79:${env.port}/api  (timezone ${env.timezone})`))
+app.listen(env.port, () => console.log(`POS API running on http://localhost:${env.port}/api  (timezone ${env.timezone})`))
