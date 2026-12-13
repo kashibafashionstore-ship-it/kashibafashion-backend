@@ -18,6 +18,8 @@ export async function auth(req, res, next) {
   next(req.user ? undefined : new HttpError(401, 'Please log in'))
 }
 export const admin = (req, res, next) => next(req.user.role === 'admin' ? undefined : new HttpError(403, 'Admin only'))
+// sellers may only read the seller list (to pick who a bill is for); everything else stays admin-only
+export const adminExceptList = (req, res, next) => (req.method === 'GET' && req.path === '/' ? next() : admin(req, res, next))
 export const adminWrite = (req, res, next) => (req.method === 'GET' ? next() : admin(req, res, next))
 // sellers may add (POST) products/categories; changing or deleting them stays admin-only
 export const adminExceptAdd = (req, res, next) => (req.method === 'GET' || req.method === 'POST' ? next() : admin(req, res, next))

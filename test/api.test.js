@@ -180,6 +180,18 @@ test('auth: mobile-number signup/login; deleted seller cannot log in again', asy
   await anon.put(`/api/products/${p.body.data._id}`).set(auth).send({ price: 1 }).expect(403)
   await anon.delete(`/api/products/${p.body.data._id}`).set(auth).expect(403)
 
+  // seller can list sellers and pick one per receipt (existing only), defaulting to themselves
+  const list = await anon.get('/api/sellers').set(auth).expect(200)
+  assert.ok(list.body.count >= 1)
+  await anon.post('/api/sellers').set(auth).send({ name: 'Hacker' }).expect(403)
+  await anon.get(`/api/sellers/${list.body.data[0]._id}`).set(auth).expect(403)
+  const own = await anon.post('/api/receipts').set(auth).send({ items: [{ name: 'A', price: 1, qty: 1 }] }).expect(201)
+  assert.equal(own.body.data.sellerName, 'Meena')
+  const pick = list.body.data.find((x) => x.name !== 'Meena') || list.body.data[0]
+  const other = await anon.post('/api/receipts').set(auth).send({ sellerId: pick._id, items: [{ name: 'A', price: 1, qty: 1 }] }).expect(201)
+  assert.equal(other.body.data.sellerName, pick.name)
+  await anon.post('/api/receipts').set(auth).send({ sellerName: 'Nobody New', items: [{ name: 'A', price: 1, qty: 1 }] }).expect(404)
+
   // admin deletes the seller → login account is gone too
   const User = (await import('../src/models/User.js')).default
   const sellerId = (await User.findOne({ mobile: '9876543210' })).seller

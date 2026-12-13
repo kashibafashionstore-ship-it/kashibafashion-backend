@@ -4,7 +4,7 @@ import { env } from './config/env.js'
 import { apiKey, errorHandler, notFoundHandler } from './middleware/common.js'
 import authRoutes from './routes/auth.js'
 import categories from './routes/categories.js'
-import { auth, admin, adminWrite, adminExceptAdd } from './middleware/auth.js'
+import { auth, admin, adminWrite, adminExceptAdd, adminExceptList } from './middleware/auth.js'
 import products from './routes/products.js'
 import sellers from './routes/sellers.js'
 import receipts from './routes/receipts.js'
@@ -23,7 +23,7 @@ export function createApp() {
   app.use('/api/auth', authRoutes)
   app.use('/api/categories', auth, adminExceptAdd, categories)
   app.use('/api/products', auth, adminExceptAdd, products)
-  app.use('/api/sellers', auth, admin, sellers)
+  app.use('/api/sellers', auth, adminExceptList, sellers)
   app.use('/api/receipts', auth, receipts)
   app.use('/api/sales', auth, admin, sales)
   app.use('/api/settings', auth, adminWrite, settings)

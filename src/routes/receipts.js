@@ -17,7 +17,7 @@ const pad = (n, l = 2) => String(n).padStart(l, '0')
 const dateKey = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`
 
 // find the seller by id, or by name (creating it if it is new)
-export async function resolveSeller({ sellerId, sellerName }) {
+export async function resolveSeller({ sellerId, sellerName, create = true }) {
   if (sellerId) {
     const s = await Seller.findById(sellerId)
     if (!s) throw notFound('Seller not found')
@@ -27,6 +27,7 @@ export async function resolveSeller({ sellerId, sellerName }) {
   if (!name) return null
   const find = () => Seller.findOne({ name }).collation({ locale: 'en', strength: 2 })
   let s = await find()
+  if (!s && !create) throw notFound(`Seller "${name}" not found`)
   if (!s) {
     try { s = await Seller.create({ name }) } catch (e) { if (e.code === 11000) s = await find(); else throw e }
   }
@@ -98,7 +99,11 @@ router.post('/', wrap(async (req, res) => {
     return { product: product?._id ?? null, name, price, qty, lineTotal: fromPaise(lineP) }
   })
 
-  const seller = await resolveSeller(req.user.role === 'seller' ? { sellerId: req.user.seller } : { sellerId, sellerName })
+  // admins may create a new seller by name; a seller login can pick any existing seller (default: themselves)
+  let seller
+  if (req.user.role === 'seller') {
+    seller = sellerId || sellerName ? await resolveSeller({ sellerId, sellerName, create: false }) : await resolveSeller({ sellerId: req.user.seller })
+  } else seller = await resolveSeller({ sellerId, sellerName })
   const width = paperWidth ?? (await Settings.findOne({ key: 'main' }))?.receiptWidth ?? 58
 
   // unique, human-friendly number: 20261208-0001 (counter restarts every day)
